@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>Steen, papier, schaar - v2</title>
+  <style>
+    body {
+      font-family: Georgia, serif;
+      max-width: 480px;
+      margin: 60px auto;
+      padding: 0 20px;
+      color: #1a1a1a;
+    }
+    h3 { font-size: 1.4rem; margin: 18px 0 4px; }
+    button {
+      font-size: 1rem;
+      padding: 8px 18px;
+      margin-right: 8px;
+      margin-top: 10px;
+      border: 1px solid #1a1a1a;
+      background: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: #1a1a1a; color: #fff; }
+    #result { font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <h3>Computer: <span id="computer"></span></h3>
+  <h3>Jouw keuze: <span id="human"></span></h3>
+  <h3>Uitkomst: <span id="result"></span></h3>
+
+  <button class="choice-btn" id="steen">Steen</button>
+  <button class="choice-btn" id="papier">Papier</button>
+  <button class="choice-btn" id="schaar">Schaar</button>
+
+  <script>
+    /* ===========================================================
+       v2: refactor van v1
+       - 1 click event handler voor alle knoppen (via querySelectorAll)
+       - gedeelde functies i.p.v. dubbele code in elke handler
+       - switch i.p.v. losse if-statements
+    =========================================================== */
+
+    // Span elements
+    const computerOutput = document.querySelector("#computer");
+    const humanOutput = document.querySelector("#human");
+    const resultOutput = document.querySelector("#result");
+
+    // Alle knoppen in 1x ophalen
+    const choiceButtons = document.querySelectorAll(".choice-btn");
+
+    let humanChoice = "";
+    let computerChoice = "";
+
+    humanOutput.innerHTML = "Jouw keuze komt hier, maak je keuze!";
+
+    // Functie: willekeurige computerkeuze
+    function getComputerChoice() {
+      const randomNumber = Math.floor(Math.random() * 3) + 1;
+      switch (randomNumber) {
+        case 1: return "steen";
+        case 2: return "schaar";
+        case 3: return "papier";
+      }
+    }
+
+    // Functie: bepaal de winnaar ("win", "lose" of "draw" vanuit de mens gezien)
+    function determineWinner(human, computer) {
+      if (human === computer) return "draw";
+
+      switch (human) {
+        case "steen":
+          return computer === "schaar" ? "win" : "lose";
+        case "papier":
+          return computer === "steen" ? "win" : "lose";
+        case "schaar":
+          return computer === "papier" ? "win" : "lose";
+      }
+    }
+
+    // Functie: speel 1 ronde, wordt voor elke knop hergebruikt
+    function speelRonde(keuzeId) {
+      humanChoice = keuzeId;
+      humanOutput.innerHTML = humanChoice;
+
+      computerChoice = getComputerChoice();
+      computerOutput.innerHTML = computerChoice;
+
+      const uitslag = determineWinner(humanChoice, computerChoice);
+      switch (uitslag) {
+        case "win":
+          resultOutput.innerHTML = "Jij wint!";
+          break;
+        case "lose":
+          resultOutput.innerHTML = "Computer wint!";
+          break;
+        case "draw":
+          resultOutput.innerHTML = "Gelijkspel!";
+          break;
+      }
+    }
+
+    // 1 event handler voor alle 3 de knoppen
+    choiceButtons.forEach(btn => {
+      btn.addEventListener("click", (event) => speelRonde(event.target.id));
+    });
+  </script>
+</body>
+</html>
