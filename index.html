@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steen, papier, schaar - v2</title>
+<style>
+  :root {
+    --bg: #14171c;
+    --panel: #1d2128;
+    --line: #2a2f38;
+    --text: #eef0f3;
+    --muted: #8b93a1;
+    --accent: #d96c3f;   /* warm terracotta accent, used sparingly */
+    --win: #4f9d69;
+    --lose: #c2554b;
+    --draw: #8b93a1;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    margin-top: 0;
+    margin-bottom: 28px;
+    font-size: 0.95rem;
+  }
+
+  /* --- Naam invoer (personalisatie) --- */
+  #nameForm {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  #nameForm input {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+  #nameForm button {
+    padding: 10px 16px;
+    border-radius: 6px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  /* --- Scorebord --- */
+  #scoreboard {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .stat .value {
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+  .stat .label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* --- Spelbord --- */
+  #board {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .row {
+    margin: 6px 0;
+    font-size: 1.05rem;
+  }
+  .row .label {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .row span#result {
+    font-weight: 700;
+  }
+  .uitslag-win   { color: var(--win); }
+  .uitslag-lose  { color: var(--lose); }
+  .uitslag-draw  { color: var(--draw); }
+
+  /* Countdown cijfer */
+  #countdown {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--accent);
+    height: 1.4em;
+  }
+
+  /* Fade-in animatie voor de uitkomst */
+  .fade-in {
+    animation: fadeIn 0.35s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Knoppen */
+  #choices {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .choice-btn {
+    font-size: 1rem;
+    padding: 12px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #262b33;
+    color: var(--text);
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .choice-btn:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .choice-btn:active:not(:disabled) {
+    transform: scale(0.93);
+  }
+  .choice-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  #muteBtn {
+    display: block;
+    margin: 18px auto 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+</style>
+</head>
+<body>
+
+  <h1>Steen, papier, schaar</h1>
+  <p class="subtitle">Speel tegen de computer &mdash; never ending game.</p>
+
+  <!-- Personalisatie: speler kan een naam invullen -->
+  <form id="nameForm">
+    <input type="text" id="nameInput" placeholder="Vul je naam in..." maxlength="20">
+    <button type="submit">Opslaan</button>
+  </form>
+
+  <!-- Scorebord: highscore / streak -->
+  <div id="scoreboard">
+    <div class="stat"><div class="value" id="winsValue">0</div><div class="label">Gewonnen</div></div>
+    <div class="stat"><div class="value" id="lossesValue">0</div><div class="label">Verloren</div></div>
+    <div class="stat"><div class="value" id="drawsValue">0</div><div class="label">Gelijk</div></div>
+    <div class="stat"><div class="value" id="bestStreakValue">0</div><div class="label">Beste streak</div></div>
+  </div>
+
+  <div id="board">
+    <div id="countdown"></div>
+    <div class="row"><span class="label">Computer:</span> <span id="computer"></span></div>
+    <div class="row"><span class="label">Jouw keuze:</span> <span id="human"></span></div>
+    <div class="row"><span class="label">Uitkomst:</span> <span id="result"></span></div>
+    <div class="row" id="streakRow" style="color:var(--muted); font-size:0.85rem;"></div>
+
+    <div id="choices">
+      <button class="choice-btn" id="steen">Steen</button>
+      <button class="choice-btn" id="papier">Papier</button>
+      <button class="choice-btn" id="schaar">Schaar</button>
+    </div>
+  </div>
+
+  <button id="muteBtn">Geluid: aan</button>
+
+  <script>
+    /* ===========================================================
+       Steen, papier, schaar - v2
+       Refactor van v1:
+       - 1 click event handler voor alle knoppen (querySelectorAll)
+       - gedeelde functies i.p.v. dubbele code
+       - switch i.p.v. if/else
+       Extra features: highscore/streak, personalisatie, countdown
+       voor de uitslag, geluid, animaties.
+    =========================================================== */
+
+    // --- Span elementen (output) ---
+    const computerOutput = document.querySelector("#computer");
+    const humanOutput    = document.querySelector("#human");
+    const resultOutput   = document.querySelector("#result");
+    const countdownEl    = document.querySelector("#countdown");
+    const streakRow      = document.querySelector("#streakRow");
+
+    // --- Scorebord elementen ---
+    const winsValueEl       = document.querySelector("#winsValue");
+    const lossesValueEl     = document.querySelector("#lossesValue");
+    const drawsValueEl      = document.querySelector("#drawsValue");
+    const bestStreakValueEl = document.querySelector("#bestStreakValue");
+
+    // --- Knoppen: met querySelectorAll halen we ze in 1x op ---
+    const choiceButtons = document.querySelectorAll(".choice-btn");
+
+    // --- Personalisatie ---
+    const nameForm  = document.querySelector("#nameForm");
+    const nameInput = document.querySelector("#nameInput");
+
+    // --- Geluid aan/uit ---
+    const muteBtn = document.querySelector("#muteBtn");
+
+    // Spelstatus
+    let humanChoice = "";
+    let computerChoice = "";
+    let soundEnabled = true;
+
+    // Score + speler naam, met fallback als localStorage niet beschikbaar is
+    // (bv. browser blokkeert opslag). Zo crasht het spel nooit.
+    const storage = {
+      get(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw === null ? fallback : JSON.parse(raw);
+        } catch (e) {
+          return fallback;
+        }
+      },
+      set(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // negeren: spel werkt ook zonder opslag, score reset dan bij herladen
+        }
+      }
+    };
+
+    let score = storage.get("sps_score", { wins: 0, losses: 0, draws: 0, bestStreak: 0 });
+    let currentStreak = storage.get("sps_streak", 0);
+    let playerName = storage.get("sps_name", "");
+
+    // Vul de UI met opgeslagen gegevens
+    nameInput.value = playerName;
+    updateScoreboard();
+    humanOutput.innerHTML = "Jouw keuze komt hier, maak je keuze!";
+
+    // ----------------------------------------------------------------
+    // Functie: genereer een willekeurige keuze voor de computer
+    // ----------------------------------------------------------------
+    function getComputerChoice() {
+      const randomNumber = Math.floor(Math.random() * 3) + 1; // 1, 2 of 3
+      switch (randomNumber) {
+        case 1: return "steen";
+        case 2: return "schaar";
+        case 3: return "papier";
+      }
+    }
+
+    // ----------------------------------------------------------------
+    // Functie: bepaal de winnaar. Retourneert "win", "lose" of "draw"
+    // (gezien vanuit de mens).
+    // ----------------------------------------------------------------
+    function determineWinner(human, computer) {
+      if (human === computer) return "draw";
+
+      switch (human) {
+        case "steen":
+          return computer === "schaar" ? "win" : "lose";
+        case "papier":
+          return computer === "steen" ? "win" : "lose";
+        case "schaar":
+          return computer === "papier" ? "win" : "lose";
+      }
+    }
+
+    // ----------------------------------------------------------------
+    // Functie: speel 1 simpel beeptoontje via de Web Audio API.
+    // Geen externe bestanden nodig.
+    // ----------------------------------------------------------------
+    let audioCtx;
+    function playSound(uitslag) {
+      if (!soundEnabled) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      const frequenties = { win: 660, lose: 180, draw: 380 };
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+
+      oscillator.frequency.value = frequenties[uitslag];
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+
+      oscillator.start();
+      oscillator.stop(audioCtx.currentTime + 0.3);
+    }
+
+    // ----------------------------------------------------------------
+    // Functie: scorebord + streak bijwerken en opslaan
+    // ----------------------------------------------------------------
+    function updateScoreboard() {
+      winsValueEl.textContent = score.wins;
+      lossesValueEl.textContent = score.losses;
+      drawsValueEl.textContent = score.draws;
+      bestStreakValueEl.textContent = score.bestStreak;
+
+      streakRow.textContent = currentStreak > 1
+        ? `Huidige winstreak: ${currentStreak} op een rij!`
+        : "";
+    }
+
+    function saveScore() {
+      storage.set("sps_score", score);
+      storage.set("sps_streak", currentStreak);
+    }
+
+    // ----------------------------------------------------------------
+    // Functie: toon de uitslag in de UI (kleur + tekst + animatie)
+    // ----------------------------------------------------------------
+    function toonUitslag(uitslag) {
+      resultOutput.classList.remove("fade-in", "uitslag-win", "uitslag-lose", "uitslag-draw");
+
+      const naam = playerName ? playerName : "Jij";
+
+      switch (uitslag) {
+        case "win":
+          resultOutput.textContent = `${naam} wint!`;
+          resultOutput.classList.add("uitslag-win");
+          break;
+        case "lose":
+          resultOutput.textContent = "Computer wint!";
+          resultOutput.classList.add("uitslag-lose");
+          break;
+        case "draw":
+          resultOutput.textContent = "Gelijkspel!";
+          resultOutput.classList.add("uitslag-draw");
+          break;
+      }
+
+      // force reflow zodat de animatie elke keer opnieuw afspeelt
+      void resultOutput.offsetWidth;
+      resultOutput.classList.add("fade-in");
+    }
+
+    // ----------------------------------------------------------------
+    // Functie: speel 1 ronde. Wordt aangeroepen door de click handler.
+    // Bevat een korte countdown ("Uitstellen/verbergen van de uitslag")
+    // voordat de uitkomst getoond wordt.
+    // ----------------------------------------------------------------
+    function speelRonde(keuzeId) {
+      humanChoice = keuzeId;
+      humanOutput.textContent = humanChoice;
+      computerOutput.textContent = "";
+      resultOutput.textContent = "";
+
+      // Knoppen tijdens de countdown uitschakelen
+      choiceButtons.forEach(btn => btn.disabled = true);
+
+      let tellerWaarde = 3;
+      countdownEl.textContent = tellerWaarde;
+
+      const interval = setInterval(() => {
+        tellerWaarde--;
+        if (tellerWaarde > 0) {
+          countdownEl.textContent = tellerWaarde;
+          return;
+        }
+
+        clearInterval(interval);
+        countdownEl.textContent = "";
+
+        // Nu pas de computerkeuze bepalen en de uitslag tonen
+        computerChoice = getComputerChoice();
+        computerOutput.textContent = computerChoice;
+
+        const uitslag = determineWinner(humanChoice, computerChoice);
+        toonUitslag(uitslag);
+        playSound(uitslag);
+
+        // Score en streak bijwerken
+        switch (uitslag) {
+          case "win":
+            score.wins++;
+            currentStreak++;
+            if (currentStreak > score.bestStreak) score.bestStreak = currentStreak;
+            break;
+          case "lose":
+            score.losses++;
+            currentStreak = 0;
+            break;
+          case "draw":
+            score.draws++;
+            break;
+        }
+
+        updateScoreboard();
+        saveScore();
+
+        // Knoppen weer inschakelen zodat het spel "never ending" is
+        choiceButtons.forEach(btn => btn.disabled = false);
+      }, 500);
+    }
+
+    // ----------------------------------------------------------------
+    // 1 click event handler voor alle 3 de knoppen (i.p.v. 3 losse)
+    // ----------------------------------------------------------------
+    choiceButtons.forEach(btn => {
+      btn.addEventListener("click", (event) => speelRonde(event.target.id));
+    });
+
+    // ----------------------------------------------------------------
+    // Personalisatie: naam opslaan
+    // ----------------------------------------------------------------
+    nameForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      playerName = nameInput.value.trim();
+      storage.set("sps_name", playerName);
+      nameInput.blur();
+    });
+
+    // ----------------------------------------------------------------
+    // Geluid aan/uit zetten
+    // ----------------------------------------------------------------
+    muteBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      muteBtn.textContent = soundEnabled ? "Geluid: aan" : "Geluid: uit";
+    });
+  </script>
+</body>
+</html>
